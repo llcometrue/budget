@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리집 가계부</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="가계부">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e2749">
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--ink:#1c2333;--sub:#6b7488;--line:#e4e8f0;--main:#3b6cf6;--in:#128a63;--out:#d9485f;--warnbg:#fff3e0;--warnink:#a65300;--goodbg:#e6f6ef;--goodink:#0d6b4c}
 @media (prefers-color-scheme:dark){:root{--bg:#11141b;--card:#1b202b;--ink:#edf0f7;--sub:#9aa3b8;--line:#2c3342;--main:#6e93ff;--in:#4fd1a5;--out:#ff7d90;--warnbg:#3a2a12;--warnink:#ffc46b;--goodbg:#12312a;--goodink:#7fe3c0}}
@@ -200,7 +206,7 @@ const ym=(y,m)=>y+"-"+pad(m);
 // 해당 달에 저장한 예산이 없으면 가장 최근 이전 달의 예산을 이어서 사용
 function budgetOf(y,m){
   const k=Object.keys(data.budgets).filter(k=>k<=ym(y,m)).sort().pop();
-  return k?{from:k,total:data.budgets[k].total||0,cats:data.budgets[k].cats||{}}:{from:null,total:0,cats:{}};
+  return k?{from:k,total:data.budgets[k].total||Object.values(data.budgets[k].cats||{}).reduce((x,v)=>x+v,0),cats:data.budgets[k].cats||{}}:{from:null,total:0,cats:{}};
 }
 function cleanFixed(src){
   const res={};
@@ -596,5 +602,6 @@ $("receipt").onchange=async e=>{
 
 load();$("limit").value=data.limit;resetForm();render();
 </script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
