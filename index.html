@@ -4,12 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리집 가계부</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-title" content="가계부">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1e2749">
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--ink:#1c2333;--sub:#6b7488;--line:#e4e8f0;--main:#3b6cf6;--in:#128a63;--out:#d9485f;--warnbg:#fff3e0;--warnink:#a65300;--goodbg:#e6f6ef;--goodink:#0d6b4c}
 @media (prefers-color-scheme:dark){:root{--bg:#11141b;--card:#1b202b;--ink:#edf0f7;--sub:#9aa3b8;--line:#2c3342;--main:#6e93ff;--in:#4fd1a5;--out:#ff7d90;--warnbg:#3a2a12;--warnink:#ffc46b;--goodbg:#12312a;--goodink:#7fe3c0}}
@@ -189,7 +183,7 @@ summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0 12px}
 
 <script>
 const CATS={
-  out:[["식비","🍚"],["생활비","🏠"],["교통","🚌"],["주유","⛽"],["문화","🎬"],["미용","💇"],["교육","📚"],["육아","🍼"]],
+  out:[["식비","🍚"],["생활비","🏠"],["교통","🚌"],["주유","⛽"],["문화","🎬"],["미용","💇"],["교육","📚"],["육아","🍼"],["건강","💊"],["경조사","💐"]],
   in:[["월급","💼"],["부수입","🪙"]],
   save:[["적금","🐷"]]
 };
@@ -320,7 +314,13 @@ function renderBudget(list){
   CATS.out.forEach(([n,e])=>{
     const row=el("label","brow"),input=el("input","field");
     input.inputMode="numeric";input.placeholder="0 원";input.dataset.cat=n;input.value=fmt(b.cats[n]);
-    input.oninput=()=>formatInput(input);
+    input.oninput=()=>{
+      formatInput(input);
+      // 카테고리 예산을 넣으면 전체 예산에 합계를 자동 표시
+      const t=[...box.querySelectorAll("input")].reduce((a,i)=>a+parseWon(i.value),0);
+      $("budgetTotal").value=t?t.toLocaleString("ko-KR"):"";
+      $("budgetNote").textContent="저장을 눌러야 예산이 적용돼요.";
+    };
     row.append(el("span",null,`${e} ${n}`),input);box.append(row);
   });
   $("budgetNote").textContent=b.from&&b.from!==ym(year,month)
@@ -503,9 +503,9 @@ $("import").onchange=e=>{
 
 /* ── 영수증 읽기 ── */
 const OCR_SRC="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-const CAT_WORDS=[["주유",/주유|휘발유|경유|칼텍스|오일뱅크|에너지|S-?OIL/i],["육아",/키즈|베이비|기저귀|분유|유아|아가방/],["교육",/학원|교재|문구|학습/],
+const CAT_WORDS=[["주유",/주유|휘발유|경유|칼텍스|오일뱅크|에너지|S-?OIL/i],["육아",/키즈|베이비|기저귀|분유|유아|아가방/],["교육",/학원|교재|문구|학습/],["건강",/병원|의원|치과|한의원|약국|헬스|필라테스/],
   ["미용",/미용|헤어|네일|올리브영|화장품|뷰티/i],["문화",/영화|CGV|메가박스|롯데시네마|서점|문고|공연|전시/i],["교통",/택시|버스|철도|코레일|톨게이트|주차/],
-  ["식비",/식당|카페|커피|치킨|피자|분식|국밥|베이커리|제과|버거|김밥|스타벅스/],["생활비",/마트|다이소|편의점|약국|생활|GS25|CU|세븐일레븐|이마트/i]];
+  ["식비",/식당|카페|커피|치킨|피자|분식|국밥|베이커리|제과|버거|김밥|스타벅스/],["생활비",/마트|다이소|편의점|생활|GS25|CU|세븐일레븐|이마트/i]];
 
 function parseReceipt(text){
   const lines=text.split("\n").map(l=>l.trim()).filter(Boolean);
@@ -596,6 +596,5 @@ $("receipt").onchange=async e=>{
 
 load();$("limit").value=data.limit;resetForm();render();
 </script>
-<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
