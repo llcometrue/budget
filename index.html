@@ -4,12 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리집 가계부</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-title" content="가계부">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1e2749">
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--ink:#1c2333;--sub:#6b7488;--line:#e4e8f0;--main:#3b6cf6;--in:#128a63;--out:#d9485f;--warnbg:#fff3e0;--warnink:#a65300;--goodbg:#e6f6ef;--goodink:#0d6b4c}
 @media (prefers-color-scheme:dark){:root{--bg:#11141b;--card:#1b202b;--ink:#edf0f7;--sub:#9aa3b8;--line:#2c3342;--main:#6e93ff;--in:#4fd1a5;--out:#ff7d90;--warnbg:#3a2a12;--warnink:#ffc46b;--goodbg:#12312a;--goodink:#7fe3c0}}
@@ -83,6 +77,32 @@ summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0 12px}
 details[open]>.fold{margin-bottom:12px}
 details[open]>.fold span::after{content:" ▴"}
 .sub{font-size:13px;color:var(--sub);border-top:1px solid var(--line);padding:10px 0 8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);position:sticky;top:0;z-index:5;background:var(--bg);margin-bottom:12px;border-bottom:1px solid var(--line)}
+.tabs button{height:46px;color:var(--sub);font-weight:700;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--main)}
+[data-tab][hidden]{display:none}
+.status{font-size:14px;font-weight:700;background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.savedBig{font-size:30px;font-weight:800;color:var(--main);margin-bottom:10px;word-break:break-all}
+.savedTwo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;font-size:13px}
+.savedTwo div{background:var(--bg);border-radius:12px;padding:10px}
+.savedTwo b{display:block;font-size:16px}
+.line{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.year12{width:100%;border-collapse:collapse;font-size:11px;text-align:right}
+.year12 th{color:var(--sub);font-weight:600;padding:4px 0}
+.year12 td{padding:9px 0;border-top:1px solid var(--line)}
+.year12 th:first-child,.year12 td:first-child{text-align:left;width:34px}
+.year12 tbody tr{cursor:pointer}
+.year12 tr.on td{font-weight:800;background:var(--bg)}
+.year12 .neg{color:var(--out)}
+.calHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.week{text-align:center;font-size:12px;color:var(--sub);margin-bottom:6px}
+.cal>:nth-child(7n+1){color:var(--out)}.cal>:nth-child(7n){color:var(--main)}
+.cal button{height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid transparent;border-radius:10px;background:var(--bg);font-size:13px;padding:0;min-width:0}
+.cal button small{font-size:10px;font-weight:700;color:var(--out);height:14px;white-space:nowrap;letter-spacing:-.3px}
+.cal button.today{font-weight:800;text-decoration:underline}
+.cal button.on{border-color:var(--main);background:rgba(59,108,246,.14)}
+#dayBox{margin-top:12px;font-size:14px}
 .opt{display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
 .opt select{background:var(--bg);border:0;border-radius:8px;padding:4px 8px}
 .chart{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:140px}
@@ -112,8 +132,11 @@ details[open]>.fold span::after{content:" ▴"}
     <div class="year"><button id="prevY" aria-label="이전 해">‹</button><span id="yearText"></span><button id="nextY" aria-label="다음 해">›</button></div>
   </div>
   <div class="months" id="months"></div>
+  <nav class="tabs" id="tabs">
+    <button data-go="month">이번 달</button><button data-go="budget">예산</button><button data-go="saving">모은 돈</button><button data-go="all">한눈에</button>
+  </nav>
 
-  <section class="card balance" id="balanceCard">
+  <section class="card balance" id="balanceCard" data-tab="month">
     <small id="balanceLabel"></small>
     <div class="big" id="balance"></div>
     <div class="meter"><i id="meter"></i></div>
@@ -127,9 +150,9 @@ details[open]>.fold span::after{content:" ▴"}
     <div class="budgetLine" id="budgetLine"></div>
   </section>
 
-  <div id="msgs"></div>
+  <div id="msgs" data-tab="month"></div>
 
-  <section class="card">
+  <section class="card" data-tab="budget">
     <details id="fixedBox">
     <summary class="fold"><span id="fixedTitle">📌 고정지출</span><b id="fixedHead"></b></summary>
     <div id="fixedCats"></div>
@@ -140,15 +163,16 @@ details[open]>.fold span::after{content:" ▴"}
     </details>
   </section>
 
-  <section class="card">
+  <section class="card" data-tab="budget">
     <h2 id="budgetTitle">🎯 예산 설정</h2>
+    <div class="status" id="budgetStatus"></div>
     <label class="brow"><b>이번 달 전체 예산<br><small>고정지출 제외</small></b><input class="field" id="budgetTotal" inputmode="numeric" placeholder="0 원"></label>
     <details><summary>카테고리별 예산 정하기</summary><div id="budgetCats"></div></details>
     <button class="primary" id="saveBudget">예산 저장</button>
     <div class="note" id="budgetNote"></div>
   </section>
 
-  <section class="card" id="formCard">
+  <section class="card" id="formCard" data-tab="month">
     <h2 id="formTitle">✏️ 기록하기</h2>
     <label class="scan" id="scanBtn">📷 영수증 찍기<input type="file" id="receipt" accept="image/*" hidden></label>
     <div class="note" id="scanMsg">사진은 휴대폰 안에서 읽어요. 인터넷 연결이 필요해요.</div>
@@ -167,7 +191,14 @@ details[open]>.fold span::after{content:" ▴"}
     <button class="ghost" id="cancel" hidden>수정 취소</button>
   </section>
 
-  <section class="card">
+  <section class="card" data-tab="all">
+    <div class="calHead"><h2 id="calTitle"></h2><b id="calTotal"></b></div>
+    <div class="cal week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+    <div class="cal" id="cal"></div>
+    <div id="dayBox"></div>
+  </section>
+
+  <section class="card" data-tab="all">
     <h2>📊 어디에 많이 썼을까? (변동지출)</h2>
     <div id="bars"></div>
     <div class="opt">주의 기준: 변동지출의
@@ -175,18 +206,31 @@ details[open]>.fold span::after{content:" ▴"}
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" data-tab="all">
     <h2>📅 12개월 한눈에</h2>
     <div class="chart" id="chart"></div>
     <div class="legend"><b style="background:var(--in)"></b>입금<b style="background:var(--out)"></b>지출</div>
   </section>
 
-  <section class="card">
+  <section class="card" data-tab="month">
     <h2>🧾 이번 달 내역 (고정지출 제외)</h2>
     <div id="list"></div>
   </section>
 
-  <section class="card">
+  <section class="card" data-tab="all">
+    <h2 id="tableTitle">🗓️ 12개월 표</h2>
+    <table class="year12"><thead><tr><th>월</th><th>수입</th><th>지출</th><th>남은</th><th>적금누적</th></tr></thead><tbody id="yearRows"></tbody></table>
+  </section>
+
+  <section class="card" data-tab="saving">
+    <h2 id="savedTitle">🐷 모은 돈</h2>
+    <div class="savedBig" id="savedTotal"></div>
+    <div class="savedTwo"><div>🐷 적금<b id="savedDeposit"></b></div><div>🆘 비상금<b id="savedEmergency"></b></div></div>
+    <div id="savedMonths"></div>
+    <div class="note">이 앱에 '저축'으로 기록한 금액을 선택한 달까지 모두 더한 값이에요.</div>
+  </section>
+
+  <section class="card" data-tab="all">
     <h2>💾 백업</h2>
     <div class="backup">
       <button id="export">내보내기</button>
@@ -461,9 +505,87 @@ function renderList(list){
     box.append(row);
   });
 }
+// 저축: 직접 기록한 금액 + 고정지출 칸의 자동 비상금
+const savedIn=(y,m,c)=>sum(itemsOf(y,m),"save",c)+(c==="비상금"?fixedOf(y,m).saving:0);
+function savedUntil(y,m,c){
+  const keys=data.items.map(t=>t.date.slice(0,7)).concat(Object.keys(data.fixed)).sort();
+  let total=0;
+  if(!keys.length) return 0;
+  let a=+keys[0].slice(0,4),b=+keys[0].slice(5,7);
+  while(ym(a,b)<=ym(y,m)){total+=savedIn(a,b,c);b++;if(b>12){b=1;a++;}}
+  return total;
+}
+function renderSaved(){
+  const d=savedUntil(year,month,"적금"),e=savedUntil(year,month,"비상금");
+  $("savedTitle").textContent=`🐷 ${year}년 ${month}월까지 모은 돈`;
+  $("savedTotal").textContent=won(d+e);$("savedDeposit").textContent=won(d);$("savedEmergency").textContent=won(e);
+  const box=$("savedMonths");box.textContent="";
+  for(let m=month;m>=1;m--){
+    const v=savedIn(year,m,"적금")+savedIn(year,m,"비상금");if(!v) continue;
+    const row=el("div","line");row.append(el("span",null,`${m}월에 모은 돈`),el("b",null,"+"+won(v)));box.append(row);
+  }
+  if(!box.children.length) box.append(el("div","empty","저축 기록이 아직 없어요. '이번 달 → 저축'에서 기록해 보세요."));
+}
+function renderTable(){
+  $("tableTitle").textContent=`🗓️ ${year}년 12개월 표`;
+  const box=$("yearRows");box.textContent="";
+  const num=v=>v.toLocaleString("ko-KR");
+  for(let m=1;m<=12;m++){
+    const l=itemsOf(year,m),f=fixedOf(year,m);
+    const i=sum(l,"in"),o=sum(l,"out")+f.total,sv=sum(l,"save")+f.saving,used=i||o||sv,left=i-o-sv;
+    const row=el("tr",m===month?"on":"");
+    [m+"월",used?num(i):"-",used?num(o):"-",used?num(left):"-",used?num(savedUntil(year,m,"적금")):"-"]
+      .forEach((v,k)=>row.append(el("td",k===3&&used&&left<0?"neg":"",v)));
+    row.onclick=()=>selectMonth(m);box.append(row);
+  }
+}
+// 달력 칸에 들어가도록 금액을 짧게 표시
+const short=v=>v>=100000000?+(v/100000000).toFixed(1)+"억":v>=10000?+(v/10000).toFixed(v<1000000?1:0)+"만":v.toLocaleString("ko-KR");
+let day=null,dayMonth="";
+function renderCal(){
+  const list=itemsOf(year,month),today=ym(year,month)===ym(now.getFullYear(),now.getMonth()+1)?now.getDate():0;
+  if(dayMonth!==ym(year,month)){dayMonth=ym(year,month);day=today||null;}
+  $("calTitle").textContent=`🗓️ ${month}월 지출 달력`;
+  $("calTotal").textContent="총 "+won(sum(list,"out"));
+  const box=$("cal");box.textContent="";
+  for(let k=new Date(year,month-1,1).getDay();k>0;k--) box.append(el("span"));
+  const last=new Date(year,month,0).getDate();
+  for(let d=1;d<=last;d++){
+    const date=`${ym(year,month)}-${pad(d)}`,v=sum(list.filter(t=>t.date===date),"out");
+    const b=el("button",(d===day?"on ":"")+(d===today?"today":""));
+    b.append(el("span",null,String(d)),el("small",null,v?short(v):""));
+    b.setAttribute("aria-label",`${month}월 ${d}일 지출 ${won(v)}`);
+    b.setAttribute("aria-pressed",d===day);
+    b.onclick=()=>{day=d;renderCal();};
+    box.append(b);
+  }
+  renderDay(list);
+}
+function renderDay(list){
+  const box=$("dayBox");box.textContent="";
+  if(!day){box.append(el("div","empty","날짜를 누르면 그날 쓴 돈이 보여요."));return;}
+  const items=list.filter(t=>t.date===`${ym(year,month)}-${pad(day)}`);
+  const head=el("div","line");
+  head.append(el("b",null,`${month}월 ${day}일에 쓴 돈`),el("b","amt out",won(sum(items,"out"))));
+  box.append(head);
+  if(!items.length){box.append(el("div","empty","이날은 기록이 없어요."));return;}
+  items.forEach(t=>{
+    const row=el("div","line");
+    row.append(el("span",null,`${icon(t.type,t.cat)} ${t.cat}${t.memo?" · "+t.memo:""}`),
+      el("span","amt "+t.type,({in:"+",out:"-",save:"🐷 "})[t.type]+won(t.amount)));
+    box.append(row);
+  });
+}
+let tab="month";
+function showTab(){
+  document.querySelectorAll("[data-tab]").forEach(x=>x.hidden=x.dataset.tab!==tab);
+  document.querySelectorAll("[data-go]").forEach(b=>{b.classList.toggle("on",b.dataset.go===tab);b.setAttribute("aria-pressed",b.dataset.go===tab);});
+}
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{tab=b.dataset.go;showTab();});
 function render(){
   const list=itemsOf(year,month);
-  renderMonths();renderSummary(list);renderFixed();renderBudget(list);renderMsgs(list);renderForm();renderBars(list);renderChart();renderList(list);
+  renderMonths();renderSummary(list);renderFixed();renderBudget(list);renderMsgs(list);renderForm();renderBars(list);renderChart();renderList(list);renderSaved();renderCal();renderTable();
+  $("budgetStatus").textContent=$("budgetLine").textContent;showTab();
 }
 
 const digits=()=>Number($("amount").value.replace(/\D/g,"").slice(0,12));
@@ -620,6 +742,5 @@ $("receipt").onchange=async e=>{
 
 load();$("limit").value=data.limit;resetForm();render();
 </script>
-<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
