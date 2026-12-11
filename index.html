@@ -77,6 +77,12 @@ summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0 12px}
 #scanMsg{margin:0 0 10px}
 #scanPick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 #scanPick button{height:34px;padding:0 12px;border-radius:10px;background:var(--bg);font-size:13px}
+.fold{display:flex;justify-content:space-between;gap:8px;padding:0;font-size:15px}
+.fold::-webkit-details-marker{display:none}
+.fold span::after{content:" ▾";color:var(--sub)}
+details[open]>.fold{margin-bottom:12px}
+details[open]>.fold span::after{content:" ▴"}
+.sub{font-size:13px;color:var(--sub);border-top:1px solid var(--line);padding:10px 0 8px}
 .opt{display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
 .opt select{background:var(--bg);border:0;border-radius:8px;padding:4px 8px}
 .chart{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:140px}
@@ -124,11 +130,14 @@ summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0 12px}
   <div id="msgs"></div>
 
   <section class="card">
-    <h2 id="fixedTitle">📌 고정지출</h2>
+    <details id="fixedBox">
+    <summary class="fold"><span id="fixedTitle">📌 고정지출</span><b id="fixedHead"></b></summary>
     <div id="fixedCats"></div>
     <div class="brow"><b>고정지출 합계</b><b id="fixedSum" style="text-align:right"></b></div>
+    <div class="brow"><b>🐷 자동 저축</b><b id="fixedSave" style="text-align:right"></b></div>
     <button class="primary" id="saveFixed">고정지출 저장</button>
     <div class="note" id="fixedNote"></div>
+    </details>
   </section>
 
   <section class="card">
@@ -191,7 +200,7 @@ summary{cursor:pointer;font-size:14px;font-weight:700;padding:8px 0 12px}
 const CATS={
   out:[["식비","🍚"],["생활비","🏠"],["교통","🚌"],["주유","⛽"],["문화","🎬"],["미용","💇"],["교육","📚"],["육아","🍼"],["건강","💊"],["경조사","💐"]],
   in:[["월급","💼"],["부수입","🪙"]],
-  save:[["적금","🐷"]]
+  save:[["적금","🐷"],["비상금","🆘"]]
 };
 const FIXED=[["주거비","🏡"],["보험","🛡️"],["교통","🚇"],["통신","📱"],["구독","🔁"],["교육","📚"],["비상금","🆘"]];
 const KEY="gagyebu-v1";
@@ -222,7 +231,12 @@ function fixedOf(y,m){
   const from=Object.keys(data.fixed).filter(k=>k<=key).sort().pop()||null;
   const applied=from&&(from===key||key<=ym(now.getFullYear(),now.getMonth()+1)||itemsOf(y,m).length);
   const vals=applied?data.fixed[from]:{};
-  return {from:applied?from:null,vals,total:Object.values(vals).reduce((a,v)=>a+v,0)};
+  const saving=vals["비상금"]||0;
+  return {from:applied?from:null,vals,saving,total:Object.values(vals).reduce((a,v)=>a+v,0)-saving};
+}
+function showFixedSum(spend,saving){
+  $("fixedSum").textContent=won(spend);$("fixedSave").textContent=won(saving);
+  $("fixedHead").textContent=won(spend);
 }
 function renderFixed(){
   const f=fixedOf(year,month);
@@ -234,12 +248,16 @@ function renderFixed(){
     input.value=f.vals[n]?f.vals[n].toLocaleString("ko-KR"):"";
     input.oninput=()=>{
       formatInput(input);
-      $("fixedSum").textContent=won([...box.querySelectorAll("input")].reduce((a,i)=>a+parseWon(i.value),0));
+      const all=[...box.querySelectorAll("input")];
+      const sv=parseWon(all.find(i=>i.dataset.cat==="비상금").value);
+      showFixedSum(all.reduce((a,i)=>a+parseWon(i.value),0)-sv,sv);
       $("fixedNote").textContent="저장을 눌러야 남은 금액에 반영돼요.";
     };
-    row.append(el("span",null,`${e} ${n}`),input);box.append(row);
+    row.append(el("span",null,`${e} ${n}`),input);
+    if(n==="비상금") box.append(el("div","sub","🐷 매달 자동 저축 (지출 합계에 넣지 않아요)"));
+    box.append(row);
   });
-  $("fixedSum").textContent=won(f.total);
+  showFixedSum(f.total,f.saving);
   $("fixedNote").textContent=f.from&&f.from!==ym(year,month)
     ?`${+f.from.slice(5)}월에 저장한 금액이 자동으로 들어왔어요. 바꾸면 ${month}월부터 적용돼요.`
     :"한 번 저장하면 다음 달에도 자동으로 빠져요.";
@@ -298,7 +316,7 @@ function renderMonths(){
   }
 }
 function renderSummary(list){
-  const fx=fixedOf(year,month).total,i=sum(list,"in"),o=sum(list,"out")+fx,sv=sum(list,"save"),left=i-o-sv;
+  const f=fixedOf(year,month),fx=f.total,i=sum(list,"in"),o=sum(list,"out")+fx,sv=sum(list,"save")+f.saving,left=i-o-sv;
   $("saveLine").textContent=`🐷 저축 ${won(sv)}`;
   $("outSplit").textContent=`📌 고정 ${won(fx)} · 🛒 변동 ${won(o-fx)}`;
   $("balanceLabel").textContent=`${month}월 남은 금액`;
@@ -363,7 +381,7 @@ function renderMsgs(list){
   const total=budgetOf(year,month).total;
   if(total&&o>total) addMsg("warn","🚨","예산 초과!",`이번 달 예산보다 ${won(o-total)} 더 썼어요.`);
   else if(total&&o>=total*0.8) addMsg("warn","⚠️","예산이 얼마 안 남았어요",`남은 예산 ${won(total-o)}`);
-  const out=all+sum(list,"save");
+  const out=all+sum(list,"save")+fixedOf(year,month).saving;
   if(out>i&&i>0) addMsg("warn","🚨","적자 주의",`지출과 저축이 입금보다 ${won(out-i)} 많아요.`);
   Object.entries(hotCats(list)).sort((a,b)=>b[1].v-a[1].v).forEach(([n,h])=>
     addMsg("warn",icon("out",n),`${n} 지출 주의!`,h.reasons.join(" · ")));
